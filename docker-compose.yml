@@ -1,0 +1,44 @@
+services:
+  nginx:
+    image: nginx:latest
+    container_name: nginx_reverse_proxy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx:/etc/nginx/conf.d
+      - ./certbot/www:/var/www/certbot
+      - ./certbot/conf:/etc/letsencrypt
+      - portfolio_app_static_data:/var/www/static:ro
+      - portfolio_app_media_data:/var/www/media:ro
+    depends_on:
+      - certbot
+    networks:
+      - proxy_network
+
+  certbot:
+    image: certbot/certbot
+    container_name: certbot
+    volumes:
+      - ./certbot/www:/var/www/certbot
+      - ./certbot/conf:/etc/letsencrypt
+    entrypoint: ""
+    command: >
+      sh -c "certbot certonly --webroot -w /var/www/certbot
+      --email paulobenatto02@gmail.com
+      --agree-tos
+      --no-eff-email
+      --force-renewal
+      -d paulobenatto.dev.br
+      -d www.paulobenatto.dev.br"
+
+networks:
+  proxy_network:
+    external: true
+
+volumes:
+  portfolio_app_media_data:
+    external: true
+  portfolio_app_static_data:
+    external: true
