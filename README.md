@@ -12,7 +12,7 @@ O certificado gerado é armazenado no diretório `./certbot` na raíz do projeto
 ### Cron job
 O seguinte comando foi adicionado ao `crontab` para automatizar a rotina acima:
 
-    0 0 * * * docker compose -f ~/nginx-proxy/docker-compose.yml run --rm certbot renew && docker compose -f ~/nginx-proxy/docker-compose.yml restart nginx
+    0 0 * * * docker compose -f ~/nginx-proxy/docker-compose.yml run --rm certbot certbot renew && docker compose -f ~/nginx-proxy/docker-compose.yml restart nginx
 
 O job é executado todo dia a meia noite, para conferir basta executar:
 
