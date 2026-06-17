@@ -1,1 +1,6 @@
+# Certbot generated files
 certbot/
+
+# IDE files
+.idea
+.vscode

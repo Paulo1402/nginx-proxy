@@ -1,7 +1,0 @@
-certbot certonly --webroot -w /var/www/certbot
-      --email paulobenatto02@gmail.com
-      --agree-tos
-      --no-eff-email
-      --force-renewal
-      -d paulobenatto.dev.br
-      -d www.paulobenatto.dev.br
