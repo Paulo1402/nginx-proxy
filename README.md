@@ -102,9 +102,14 @@ and Kubernetes media PVC.
 
 The public proxy overwrites forwarding headers and sends
 `X-Forwarded-Proto: https`. Shared Traefik configuration must trust forwarding
-headers from the actual Docker proxy network and preserve its source address
-(`externalTrafficPolicy: Local` in the prepared single-node plan). Without that
-configuration, Django can enter an HTTPS redirect loop. Keep the NodePort
+headers from the observed connection source. `externalTrafficPolicy: Local`
+avoids kube-proxy NAT, but Docker still masquerades Nginx's bridge traffic to
+`10.42.0.1`. The `k8s-infra` trust list therefore includes `10.42.0.1/32` as well
+as the Docker subnet. Without that exact-source trust, Django enters an HTTPS
+redirect loop even while health and static routes succeed. Update this setting
+through the `traefik-config` Argo Application, keeping its old K3s custom file
+skipped. The host-address trust also covers other traffic masqueraded to the
+same address; do not broaden it to the entire Pod subnet. Keep the NodePort
 inaccessible from public networks; browsers only need public ports 80/443.
 Those shared cluster changes belong to `k8s-infra`, not this repository.
 
