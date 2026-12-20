@@ -184,3 +184,37 @@ To disable preview forwarding, restore the HTTP-only bootstrap configuration,
 validate, and reload. Production's `default.conf` remains untouched. Do not stop
 VPS Nginx during preview testing: it still serves production. Retiring this
 proxy and moving public TLS/renewal to Kubernetes is a later migration step.
+
+## Kubernetes production cutover
+
+Use the [portfolio cutover runbook](https://github.com/Paulo1402/portfolio-website/blob/main/k8s/cutover.md)
+for the backup, restore, Argo CD sync, and rollback sequence. The replacement
+vhosts live under `examples/`, outside the directory mounted into Nginx.
+
+| When | Template | VPS destination |
+| --- | --- | --- |
+| Enter maintenance | `examples/production-maintenance.conf` | `nginx/default.conf` |
+| Disable preview before the restore and Argo CD sync | `examples/preview-disabled.conf` | `nginx/preview.conf` |
+| Open production traffic after validation | `examples/production-kubernetes.conf` | `nginx/default.conf` |
+
+During the maintenance window, first save the active VPS copies of
+`nginx/default.conf` and `nginx/preview.conf` outside `nginx/` for rollback.
+Install the maintenance and preview-disabled templates together during the
+planned reload. Use `docker compose exec nginx nginx -t` before reloading
+with `docker compose exec nginx nginx -s reload`. If validation fails, restore
+the previous files immediately so an automated certificate renewal cannot
+restart Nginx with an invalid configuration.
+
+Both production hostnames keep their existing certificate, HTTP redirects,
+and Certbot webroot. All HTTPS paths return 503 in maintenance, including
+admin, static, and media. The disabled preview vhost serves its existing
+certificate and returns 503 on HTTPS. Its explicit server block prevents
+preview requests from falling through to the production vhost while the
+restore is in progress.
+
+After the runbook's validation gates pass, replace only `nginx/default.conf`
+with the Kubernetes template, validate it, and reload. All production paths
+then pass through Traefik at `172.19.0.1:30663`. The application sidecar serves
+static and media, and the VPS edge supplies the forwarded HTTPS scheme. Keep
+the preview-disabled vhost in place. For rollback, follow the runbook's data
+recovery steps before restoring the saved Compose vhost.
